@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Birthday Documentary</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #090909;
+        --panel: rgba(10, 10, 10, 0.82);
+        --line: rgba(255, 214, 129, 0.26);
+        --gold: #ffd681;
+        --text: #fff5db;
+        --muted: rgba(255, 245, 219, 0.68);
+        --shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--bg);
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        color: var(--text);
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      .screen {
+        position: relative;
+        min-height: 100vh;
+        background: #050505;
+      }
+
+      .collage {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        gap: 8px;
+        padding: 8px;
+        filter: saturate(1.02) contrast(1.02) brightness(0.82);
+      }
+
+      .tile {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        background: #111 center / cover no-repeat;
+      }
+
+      .tile::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.16)),
+          linear-gradient(90deg, rgba(255, 214, 129, 0.03), transparent 40%, transparent 60%, rgba(255, 214, 129, 0.02));
+      }
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at center, rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.42) 74%),
+          linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.34));
+        pointer-events: none;
+      }
+
+      .overlay::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 46px 46px;
+        mix-blend-mode: screen;
+      }
+
+      .hud {
+        position: absolute;
+        top: 18px;
+        left: 18px;
+        right: 18px;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .hud-card {
+        padding: 12px 16px;
+        border: 1px solid var(--line);
+        background: rgba(5, 5, 5, 0.52);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px);
+      }
+
+      .hud-title {
+        font-family: "Bebas Neue", sans-serif;
+        letter-spacing: 0.14em;
+        font-size: 1.12rem;
+        color: var(--gold);
+      }
+
+      .hud-small {
+        margin-top: 4px;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+
+      .stage {
+        position: relative;
+        z-index: 2;
+        min-height: 100vh;
+        display: block;
+        padding: 90px 20px 30px;
+      }
+
+      .player-wrap {
+        width: min(960px, 100%);
+        margin: 0 auto;
+      }
+
+      .player-frame {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        background: #050505;
+        border: 1px solid rgba(255, 214, 129, 0.34);
+        box-shadow: 0 0 0 1px rgba(255, 214, 129, 0.08), var(--shadow);
+        overflow: hidden;
+      }
+
+      .player-frame::before,
+      .player-frame::after {
+        content: "";
+        position: absolute;
+        width: 86px;
+        height: 86px;
+        border: 2px solid rgba(255, 214, 129, 0.28);
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .player-frame::before {
+        top: 14px;
+        left: 14px;
+        border-right: 0;
+        border-bottom: 0;
+      }
+
+      .player-frame::after {
+        right: 14px;
+        bottom: 14px;
+        border-left: 0;
+        border-top: 0;
+      }
+
+      .film {
+        position: absolute;
+        inset: 0;
+        background: #050505 center / cover no-repeat;
+        transform: scale(1.06);
+        transition: background-image 500ms ease, transform 3.6s ease;
+      }
+
+      .film.playing {
+        transform: scale(1.18);
+      }
+
+      .film::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.34)),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.02), transparent 24%, transparent 76%, rgba(255, 255, 255, 0.02));
+      }
+
+      .film-grain {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        opacity: 0.18;
+        background-image:
+          radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px),
+          radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px),
+          radial-gradient(circle at 40% 80%, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px);
+        background-size: 22px 22px, 28px 28px, 20px 20px;
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+
+      .film-video {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #050505;
+        opacity: 0;
+        transition: opacity 260ms ease;
+      }
+
+      .film-video.visible {
+        opacity: 1;
+      }
+
+      .date-card {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        background: #000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 220ms ease;
+      }
+
+      .date-card.visible {
+        opacity: 1;
+      }
+
+      .date-inner {
+        padding: 22px 30px;
+        border: 1px solid rgba(255, 214, 129, 0.34);
+        background: rgba(10, 10, 10, 0.72);
+        box-shadow: var(--shadow);
+        text-align: center;
+      }
+
+      .date-text {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: clamp(2.8rem, 6vw, 5rem);
+        letter-spacing: 0.08em;
+        color: var(--text);
+      }
+
+      .film-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 16px;
+        font-family: "Bebas Neue", sans-serif;
+        letter-spacing: 0.16em;
+        font-size: 0.92rem;
+        color: rgba(255, 214, 129, 0.86);
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.46), transparent);
+      }
+
+      .film-bar.bottom {
+        bottom: 0;
+        top: auto;
+        background: linear-gradient(0deg, rgba(0, 0, 0, 0.58), transparent);
+      }
+
+      .caption-box {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: 54px;
+        z-index: 3;
+        padding: 14px 16px;
+        background: rgba(8, 8, 8, 0.44);
+        border-left: 3px solid rgba(255, 214, 129, 0.6);
+        max-width: 520px;
+        backdrop-filter: blur(8px);
+      }
+
+      .caption-kicker {
+        font-family: "Bebas Neue", sans-serif;
+        letter-spacing: 0.18em;
+        font-size: 0.82rem;
+        color: rgba(255, 214, 129, 0.78);
+      }
+
+      .caption-text {
+        margin-top: 6px;
+        min-height: 48px;
+        font-size: 1.02rem;
+        line-height: 1.6;
+        color: rgba(255, 245, 219, 0.94);
+      }
+
+      .play-badge {
+        position: absolute;
+        top: 18px;
+        right: 20px;
+        z-index: 3;
+        padding: 8px 12px;
+        border: 1px solid rgba(255, 214, 129, 0.3);
+        background: rgba(8, 8, 8, 0.46);
+        font-family: "Bebas Neue", sans-serif;
+        letter-spacing: 0.18em;
+        color: var(--gold);
+      }
+
+      .gift-reward {
+        position: absolute;
+        right: 18px;
+        bottom: 42px;
+        z-index: 4;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        opacity: 0;
+        transform: translateY(12px);
+        pointer-events: none;
+        transition: opacity 220ms ease, transform 220ms ease;
+      }
+
+      .gift-reward.visible {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      .gift-callout {
+        margin-top: 10px;
+        padding: 8px 10px;
+        border: 1px solid rgba(255, 214, 129, 0.34);
+        background: rgba(8, 8, 8, 0.78);
+        color: var(--text);
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 0.9rem;
+        letter-spacing: 0.12em;
+        white-space: nowrap;
+      }
+
+      .gift-callout::after {
+        content: "->";
+        margin-left: 8px;
+        color: var(--gold);
+      }
+
+      .gift-button {
+        width: 140px;
+        border: 1px solid rgba(255, 214, 129, 0.42);
+        background: rgba(8, 8, 8, 0.4);
+        padding: 6px;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        transition: transform 140ms ease, border-color 140ms ease;
+      }
+
+      .gift-button img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .gift-button:hover {
+        border-color: rgba(255, 214, 129, 0.8);
+        transform: rotate(-2deg) scale(1.03);
+      }
+
+      .gift-panel {
+        margin-top: 16px;
+        padding: 16px;
+        border: 1px solid rgba(255, 214, 129, 0.24);
+        background: rgba(8, 8, 8, 0.62);
+        box-shadow: var(--shadow);
+        opacity: 0;
+        max-height: 0;
+        overflow: hidden;
+        transition: opacity 220ms ease, max-height 320ms ease, padding 220ms ease;
+      }
+
+      .gift-panel.visible {
+        opacity: 1;
+        max-height: 420px;
+      }
+
+      .gift-panel h3 {
+        margin: 0 0 10px;
+        font-family: "Bebas Neue", sans-serif;
+        letter-spacing: 0.1em;
+        font-size: 1.4rem;
+        color: var(--gold);
+      }
+
+      .gift-panel p {
+        margin: 0 0 14px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .gift-panel iframe {
+        width: 100%;
+        height: 352px;
+        border: 0;
+      }
+
+      .gift-embed-wrap {
+        position: relative;
+      }
+
+      .gift-lock {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 18px;
+        background: rgba(0, 0, 0, 0.58);
+        color: var(--text);
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 1.1rem;
+        letter-spacing: 0.08em;
+        text-align: center;
+        cursor: not-allowed;
+        transition: opacity 220ms ease, visibility 220ms ease;
+      }
+
+      .gift-lock.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .player-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 2px 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .popup {
+        position: fixed;
+        inset: 0;
+        z-index: 8;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(8px);
+        transition: opacity 260ms ease, visibility 260ms ease;
+      }
+
+      .popup.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .popup-card {
+        position: relative;
+        width: min(640px, 100%);
+        padding: 28px;
+        background: linear-gradient(180deg, rgba(20, 20, 20, 0.97), rgba(8, 8, 8, 0.97));
+        border: 1px solid rgba(255, 214, 129, 0.34);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .popup-card::before,
+      .popup-card::after {
+        content: "";
+        position: absolute;
+        width: 72px;
+        height: 72px;
+        border: 2px solid rgba(255, 214, 129, 0.18);
+      }
+
+      .popup-card::before {
+        top: 10px;
+        left: 10px;
+        border-right: 0;
+        border-bottom: 0;
+      }
+
+      .popup-card::after {
+        right: 10px;
+        bottom: 10px;
+        border-left: 0;
+        border-top: 0;
+      }
+
+      .popup-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .popup-top-card {
+        flex: 1;
+        padding: 8px 10px;
+        border: 1px solid rgba(255, 214, 129, 0.16);
+        background: rgba(255, 214, 129, 0.04);
+      }
+
+      .popup-top-label {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 0.78rem;
+        letter-spacing: 0.16em;
+        color: rgba(255, 214, 129, 0.56);
+      }
+
+      .popup-top-value {
+        margin-top: 4px;
+        font-family: "Bebas Neue", sans-serif;
+        letter-spacing: 0.1em;
+        color: var(--text);
+      }
+
+      .popup-mini {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 0.96rem;
+        letter-spacing: 0.18em;
+        color: rgba(255, 214, 129, 0.72);
+      }
+
+      .popup-title {
+        margin: 8px 0 10px;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: clamp(2.8rem, 6vw, 4.3rem);
+        letter-spacing: 0.05em;
+      }
+
+      .popup-copy {
+        margin: 0 0 18px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      .choices {
+        display: grid;
+        gap: 14px;
+      }
+
+      .choice {
+        position: relative;
+        padding: 20px 22px 20px 76px;
+        border: 1px solid rgba(255, 214, 129, 0.24);
+        background: linear-gradient(180deg, rgba(38, 38, 38, 0.94), rgba(16, 16, 16, 0.96));
+        color: var(--text);
+        text-align: left;
+        cursor: crosshair;
+        overflow: hidden;
+        transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+      }
+
+      .choice:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 214, 129, 0.56);
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22);
+      }
+
+      .choice.locked {
+        border-color: rgba(255, 214, 129, 0.74);
+      }
+
+      .choice-index {
+        position: absolute;
+        left: 22px;
+        top: 50%;
+        width: 34px;
+        height: 34px;
+        transform: translateY(-50%);
+        display: grid;
+        place-items: center;
+        border: 2px solid rgba(255, 214, 129, 0.56);
+        border-radius: 50%;
+        font-family: "Bebas Neue", sans-serif;
+        color: var(--gold);
+      }
+
+      .choice-tag {
+        display: inline-block;
+        margin-bottom: 8px;
+        padding: 4px 8px;
+        border: 1px solid rgba(255, 214, 129, 0.18);
+        background: rgba(255, 214, 129, 0.05);
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 0.8rem;
+        letter-spacing: 0.14em;
+        color: rgba(255, 214, 129, 0.74);
+      }
+
+      .choice strong {
+        display: block;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 1.42rem;
+        letter-spacing: 0.05em;
+      }
+
+      .choice span:last-child {
+        display: block;
+        margin-top: 6px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .choice-flash {
+        position: absolute;
+        right: 76px;
+        top: 50%;
+        width: 84px;
+        height: 84px;
+        transform: translateY(-50%);
+        opacity: 0;
+        background:
+          radial-gradient(circle, rgba(255, 240, 192, 0.95) 0 16%, rgba(255, 181, 56, 0.78) 16% 34%, transparent 34%),
+          radial-gradient(circle, rgba(255, 214, 129, 0.28), transparent 64%);
+      }
+
+      .choice.fired .choice-flash {
+        animation: flash 240ms ease-out;
+      }
+
+      @keyframes flash {
+        0% {
+          opacity: 0;
+          transform: translateY(-50%) scale(0.2);
+        }
+
+        30% {
+          opacity: 1;
+          transform: translateY(-50%) scale(1);
+        }
+
+        100% {
+          opacity: 0;
+          transform: translateY(-50%) scale(1.3);
+        }
+      }
+
+      .status,
+      .countdown {
+        margin-top: 14px;
+        font-family: "Bebas Neue", sans-serif;
+        letter-spacing: 0.12em;
+      }
+
+      .status {
+        min-height: 20px;
+        color: var(--gold);
+        font-size: 0.92rem;
+      }
+
+      .countdown {
+        min-height: 22px;
+        color: rgba(255, 245, 219, 0.76);
+        font-size: 1rem;
+      }
+
+      .hit-marker {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .hit-marker::before,
+      .hit-marker::after,
+      .hit-marker span::before,
+      .hit-marker span::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 28px;
+        height: 4px;
+        background: rgba(255, 214, 129, 0.96);
+        transform-origin: center;
+        opacity: 0;
+      }
+
+      .hit-marker::before {
+        transform: translate(-50%, -50%) rotate(45deg) translateY(-30px);
+      }
+
+      .hit-marker::after {
+        transform: translate(-50%, -50%) rotate(45deg) translateY(30px);
+      }
+
+      .hit-marker span::before {
+        transform: translate(-50%, -50%) rotate(-45deg) translateY(-30px);
+      }
+
+      .hit-marker span::after {
+        transform: translate(-50%, -50%) rotate(-45deg) translateY(30px);
+      }
+
+      .popup-card.hit .hit-marker::before,
+      .popup-card.hit .hit-marker::after,
+      .popup-card.hit .hit-marker span::before,
+      .popup-card.hit .hit-marker span::after {
+        animation: hit 420ms ease-out;
+      }
+
+      @keyframes hit {
+        0% {
+          opacity: 0;
+        }
+
+        24% {
+          opacity: 1;
+        }
+
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @media (max-width: 820px) {
+        .screen,
+        .stage {
+          min-height: 100svh;
+        }
+
+        .hud {
+          position: static;
+          padding: 18px 18px 0;
+          flex-direction: column;
+        }
+
+        .stage {
+          padding-top: 24px;
+        }
+
+        .caption-box {
+          left: 14px;
+          right: 14px;
+          bottom: 48px;
+        }
+
+        .gift-reward {
+          right: 12px;
+          bottom: 44px;
+        }
+
+        .gift-callout {
+          font-size: 0.8rem;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .collage {
+          gap: 6px;
+          padding: 6px;
+        }
+
+        .popup-top {
+          flex-direction: column;
+        }
+
+        .popup-card {
+          padding: 20px;
+        }
+
+        .choice {
+          padding-left: 68px;
+        }
+
+        .choice strong {
+          font-size: 1.2rem;
+        }
+
+        .player-meta {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="screen">
+      <div class="collage" id="collage"></div>
+      <div class="overlay"></div>
+
+      <div class="hud">
+        <div class="hud-card">
+          <div class="hud-title">Birthday Documentary</div>
+          <div class="hud-small">Background collage built from today&apos;s JPEGs</div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-title">Playback Mode</div>
+          <div class="hud-small">Unlock with either answer to start the edit</div>
+        </div>
+      </div>
+
+      <main class="stage">
+        <div class="player-wrap">
+          <section class="player-frame">
+            <div class="film-bar">
+              <span>DOCUMENTARY CUT</span>
+              <span id="frame-counter">FRAME 01</span>
+            </div>
+            <div class="play-badge" id="play-badge">STANDBY</div>
+            <div class="film" id="film"></div>
+            <video class="film-video" id="film-video" playsinline muted preload="metadata"></video>
+            <div class="date-card" id="date-card">
+              <div class="date-inner">
+                <div class="date-text">26th Feb 2022</div>
+              </div>
+            </div>
+            <div class="film-grain"></div>
+            <div class="caption-box">
+              <div class="caption-kicker" id="caption-kicker">Opening Sequence</div>
+              <div class="caption-text" id="caption-text">Waiting for the birthday girl to unlock playback.</div>
+            </div>
+            <div class="film-bar bottom">
+              <span id="timeline-label">00:00 / LOCKED</span>
+              <span>21 MARCH SPECIAL</span>
+            </div>
+            <div class="gift-reward" id="gift-reward">
+              <div class="gift-callout">Click here for reward</div>
+              <button class="gift-button" id="gift-button" type="button" aria-label="Open final gift playlist">
+                <img src="assets/images/WhatsApp Image 2026-03-21 at 00.20.40.jpeg" alt="Ice cream final gift" />
+              </button>
+            </div>
+          </section>
+
+          <div class="player-meta">
+            <span>The center frame now plays the actual sequence: date card, screenshots, then the 8 clips.</span>
+            <span>The Spotify playlist unlocks as a final gift 15 seconds into the edit.</span>
+          </div>
+
+          <section class="gift-panel" id="gift-panel">
+            <h3>Final Gift</h3>
+            <p>The playlist opens here after the documentary gets going.</p>
+            <div class="gift-embed-wrap">
+              <iframe
+                src="https://open.spotify.com/embed/playlist/6NuLImbPYDqOzjjCinijpy?utm_source=generator"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy"
+              ></iframe>
+              <div class="gift-lock" id="gift-lock">RUK JAA DEVI,WAIT KARLE EDIT KHATAM HONE KA</div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <audio id="bg-audio" preload="auto" loop>
+        <source src="assets/audio/adrianne lenker - anything (official audio).mp3" type="audio/mpeg" />
+      </audio>
+
+      <div class="popup" id="unlock-popup">
+        <div class="popup-card" id="popup-card">
+          <div class="popup-top">
+            <div class="popup-top-card">
+              <div class="popup-top-label">Status</div>
+              <div class="popup-top-value">Target Scan Ready</div>
+            </div>
+            <div class="popup-top-card">
+              <div class="popup-top-label">Mission</div>
+              <div class="popup-top-value">Start Birthday Documentary</div>
+            </div>
+          </div>
+
+          <div class="popup-mini">Birthday Verification</div>
+          <div class="popup-title">Is it your happy bday?</div>
+          <p class="popup-copy">Pick any option. Both answers are a yes, and both start the film.</p>
+
+          <div class="choices">
+            <button class="choice" type="button" data-answer="Baar Baar din ye ayee baar baar dil ye gaaye">
+              <span class="choice-index">01</span>
+              <span class="choice-tag">PRIMARY TARGET</span>
+              <strong>1. Baar Baar din ye ayee baar baar dil ye gaaye</strong>
+              <span>Classic confirmation. Lock, fire, start the documentary.</span>
+              <span class="choice-flash" aria-hidden="true"></span>
+            </button>
+
+            <button class="choice" type="button" data-answer="Haayee ni tera happy bday">
+              <span class="choice-index">02</span>
+              <span class="choice-tag">SECONDARY TARGET</span>
+              <strong>2. Haayee ni tera happy bday</strong>
+              <span>Birthday-girl mode. Also fully correct.</span>
+              <span class="choice-flash" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <div class="status" id="status-text"></div>
+          <div class="countdown" id="countdown-text">AWAITING TARGET SELECTION</div>
+          <div class="hit-marker" aria-hidden="true"><span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const images = [
+        "assets/images/18eed49e-41bd-43e5-93e6-aa2f5f33d5da.jpeg",
+        "assets/images/20b4a456-448a-4fd6-bbb9-af3481ca5643.jpeg",
+        "assets/images/2b485719-4192-4bfa-ba3c-890a3d21a614.jpeg",
+        "assets/images/3c6258b3-8317-4388-b0d2-946ea907ce7c.jpeg",
+        "assets/images/4bc3e840-c343-45e5-8b89-5e875f09973e.jpeg",
+        "assets/images/5979c019-987c-4122-a843-d148a60115df.jpeg",
+        "assets/images/6c1651aa-c30a-457e-9a03-e7d19b075f3d.jpeg",
+        "assets/images/747572fd-1198-4553-99c7-227cf0637249.jpeg",
+        "assets/images/77414af1-938f-44df-84b1-b3360bfe5f5e.jpeg",
+        "assets/images/7c20bede-8665-43e3-9ac6-36570d5d674d.jpeg",
+        "assets/images/7cd99723-9293-45de-9f3f-b5ff794e9677.jpeg",
+        "assets/images/7ead793e-0156-4c8c-80ac-4dd6e84c6f73.jpeg",
+        "assets/images/a326a9af-30e9-4bac-b640-fb38664594f6.jpeg",
+        "assets/images/a562eb64-34f8-4fd1-9da8-fc7418c8d795.jpeg",
+        "assets/images/ad12cfbb-f2ad-4436-88f1-f708aeb07143.jpeg",
+        "assets/images/af0aaa10-a185-4969-9a19-6e491f416453.jpeg",
+        "assets/images/afd0b74a-4b06-48d4-9a8f-49fa908ebda9.jpeg",
+        "assets/images/b95956b4-7c88-4842-a5f1-c1f8c906c51a.jpeg",
+        "assets/images/be333f08-23fa-4071-b787-08013d1ebcaf.jpeg",
+        "assets/images/ce9b766a-1d5c-44bf-920b-21bb10975e08.jpeg",
+        "assets/images/cf2ac4fe-0479-4c3c-b05f-d267b9717db2.jpeg",
+        "assets/images/d94e011d-4a63-45cd-8a5a-c7093c548f84.jpeg",
+        "assets/images/e1a4762b-c298-49e2-a655-60b122fe9d00.jpeg",
+        "assets/images/e5c1ca71-5661-498b-bd39-5bfa61ce5f78.jpeg",
+        "assets/images/eda4ab46-abe6-4548-8b1c-cdd57cf661bf.jpeg",
+        "assets/images/ef3797a6-aec4-438f-9061-e41b4c4a9bc4.jpeg",
+        "assets/images/f55cb685-9f18-42fb-ade3-93a61c0673f8.jpeg",
+        "assets/images/f6af8149-9753-4fea-b007-d396f87be493.jpeg",
+        "assets/images/fb6b972a-fa26-4d23-9bc2-3d1c619a1bc5.jpeg",
+        "assets/images/ffd19e40-3ec6-47ce-8e56-fcd3a0f75289.jpeg",
+      ];
+
+      const introSequence = [
+        {
+          type: "date",
+          duration: 2200,
+          kicker: "Origin Date",
+          caption: "Before the edit begins, the screen flashes the date everything changed.",
+        },
+        {
+          type: "image",
+          src: "assets/images/WhatsApp Image 2026-03-20 at 22.22.03.jpeg",
+          duration: 7000,
+          kicker: "First Instagram Screenshot",
+          caption: "The documentary starts with the Instagram screenshot, exactly where you wanted it to begin.",
+        },
+        {
+          type: "image",
+          src: "assets/images/WhatsApp Image 2026-03-20 at 22.22.03 (1).jpeg",
+          duration: 7000,
+          kicker: "Early WhatsApp Moment",
+          caption: "Then the story shifts into the WhatsApp screenshot that feels like the next page of the same chapter.",
+        },
+        {
+          type: "image",
+          src: "assets/images/WhatsApp Image 2026-03-20 at 22.22.03 (2).jpeg",
+          duration: 7000,
+          kicker: "Treasure Hunt Screenshot",
+          caption: "And then the chat that already sounds like a memory while you are reading it.",
+        },
+      ];
+
+      const videoSequence = [
+        "assets/videos/VID-20240321-WA0005.mp4",
+        "assets/videos/VID-20240321-WA0008.mp4",
+        "assets/videos/VID-20241222-WA0005.mp4",
+        "assets/videos/VID-20250123-WA0021.mp4",
+        "assets/videos/VID-20250304-WA0000.mp4",
+        "assets/videos/VID-20251019-WA0033.mp4",
+        "assets/videos/VID-20251119-WA0015.mp4",
+        "assets/videos/VID_20240321004609.mp4",
+      ].map((src, index) => ({
+        type: "video",
+        src,
+        kicker: `Memory Clip ${String(index + 1).padStart(2, "0")}`,
+        caption: "This is where the documentary stops introducing her world and starts moving through it.",
+      }));
+
+      const sequence = [...introSequence, ...videoSequence];
+
+      const collage = document.getElementById("collage");
+      const film = document.getElementById("film");
+      const filmVideo = document.getElementById("film-video");
+      const dateCard = document.getElementById("date-card");
+      const captionText = document.getElementById("caption-text");
+      const captionKicker = document.getElementById("caption-kicker");
+      const frameCounter = document.getElementById("frame-counter");
+      const timelineLabel = document.getElementById("timeline-label");
+      const playBadge = document.getElementById("play-badge");
+      const giftButton = document.getElementById("gift-button");
+      const giftReward = document.getElementById("gift-reward");
+      const giftPanel = document.getElementById("gift-panel");
+      const giftLock = document.getElementById("gift-lock");
+      const popup = document.getElementById("unlock-popup");
+      const popupCard = document.getElementById("popup-card");
+      const statusText = document.getElementById("status-text");
+      const countdownText = document.getElementById("countdown-text");
+      const choiceButtons = document.querySelectorAll(".choice");
+      const bgAudio = document.getElementById("bg-audio");
+
+      let audioContext;
+      let filmStarted = false;
+      let musicStarted = false;
+      let sceneIndex = 0;
+      let sceneTimeout;
+      let giftTimer;
+      let editFinished = false;
+
+      function buildCollage() {
+        const tileCount = images.length;
+        let columns = 6;
+
+        if (window.innerWidth < 560) {
+          columns = 4;
+        } else if (window.innerWidth < 820) {
+          columns = 5;
+        }
+
+        const rows = Math.ceil(tileCount / columns);
+        collage.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+        collage.style.gridTemplateRows = `repeat(${rows}, ${100 / rows}vh)`;
+        collage.innerHTML = "";
+
+        for (let i = 0; i < tileCount; i += 1) {
+          const tile = document.createElement("div");
+          tile.className = "tile";
+          tile.style.backgroundImage = `url("${images[i % images.length]}")`;
+          collage.appendChild(tile);
+        }
+      }
+
+      function resetVisualLayers() {
+        dateCard.classList.remove("visible");
+        filmVideo.classList.remove("visible");
+        filmVideo.pause();
+        filmVideo.removeAttribute("src");
+        filmVideo.load();
+      }
+
+      function updateMeta(item, index, mode) {
+        captionKicker.textContent = item.kicker;
+        captionText.textContent = item.caption;
+        frameCounter.textContent = `FRAME ${String(index + 1).padStart(2, "0")}`;
+        timelineLabel.textContent = `00:${String(index * 7).padStart(2, "0")} / ${mode}`;
+      }
+
+      function playScene(index) {
+        if (index >= sequence.length) {
+          editFinished = true;
+          playBadge.textContent = "LOOP COMPLETE";
+          giftLock.classList.add("hidden");
+          updateMeta(
+            {
+              kicker: "Closing Frame",
+              caption: "The first cut is over. We can keep refining pacing, captions, and clip order from here.",
+            },
+            sequence.length,
+            "END"
+          );
+          return;
+        }
+
+        const item = sequence[index];
+        sceneIndex = index;
+        window.clearTimeout(sceneTimeout);
+        resetVisualLayers();
+
+        if (item.type === "date") {
+          film.style.backgroundImage = "none";
+          film.classList.remove("playing");
+          dateCard.classList.add("visible");
+          updateMeta(item, index, "DATE CARD");
+          sceneTimeout = window.setTimeout(() => playScene(index + 1), item.duration);
+          return;
+        }
+
+        if (item.type === "image") {
+          film.style.backgroundImage = `url("${item.src}")`;
+          film.classList.remove("playing");
+          void film.offsetWidth;
+          film.classList.add("playing");
+          updateMeta(item, index, "PHOTO");
+          sceneTimeout = window.setTimeout(() => playScene(index + 1), item.duration);
+          return;
+        }
+
+        film.style.backgroundImage = "none";
+        filmVideo.src = item.src;
+        filmVideo.classList.add("visible");
+        updateMeta(item, index, "VIDEO");
+        const playPromise = filmVideo.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {
+            sceneTimeout = window.setTimeout(() => playScene(index + 1), 5000);
+          });
+        }
+      }
+
+      function startFilm() {
+        if (filmStarted) {
+          return;
+        }
+
+        filmStarted = true;
+        playBadge.textContent = "PLAYING";
+        playScene(0);
+        giftTimer = window.setTimeout(() => {
+          giftReward.classList.add("visible");
+        }, 15000);
+      }
+
+      function playShotSound() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) {
+          return;
+        }
+
+        if (!audioContext) {
+          audioContext = new AudioContextClass();
+        }
+
+        if (audioContext.state === "suspended") {
+          audioContext.resume();
+        }
+
+        const now = audioContext.currentTime;
+        const master = audioContext.createGain();
+        master.gain.setValueAtTime(0.22, now);
+        master.connect(audioContext.destination);
+
+        const burstBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 0.18, audioContext.sampleRate);
+        const burstData = burstBuffer.getChannelData(0);
+
+        for (let i = 0; i < burstData.length; i += 1) {
+          burstData[i] = (Math.random() * 2 - 1) * (1 - i / burstData.length);
+        }
+
+        const burst = audioContext.createBufferSource();
+        burst.buffer = burstBuffer;
+
+        const filter = audioContext.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.setValueAtTime(700, now);
+
+        const noiseGain = audioContext.createGain();
+        noiseGain.gain.setValueAtTime(0.001, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.62, now + 0.01);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+        burst.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(master);
+
+        const tone = audioContext.createOscillator();
+        tone.type = "triangle";
+        tone.frequency.setValueAtTime(190, now);
+        tone.frequency.exponentialRampToValueAtTime(72, now + 0.13);
+
+        const toneGain = audioContext.createGain();
+        toneGain.gain.setValueAtTime(0.001, now);
+        toneGain.gain.exponentialRampToValueAtTime(0.28, now + 0.01);
+        toneGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+        tone.connect(toneGain);
+        toneGain.connect(master);
+
+        burst.start(now);
+        burst.stop(now + 0.18);
+        tone.start(now);
+        tone.stop(now + 0.14);
+      }
+
+      function tryStartMusic() {
+        if (musicStarted || !bgAudio) {
+          return;
+        }
+
+        bgAudio.volume = 0.72;
+
+        const playPromise = bgAudio.play();
+
+        if (playPromise && typeof playPromise.then === "function") {
+          playPromise
+            .then(() => {
+              musicStarted = true;
+            })
+            .catch(() => {
+              musicStarted = false;
+            });
+        } else {
+          musicStarted = true;
+        }
+      }
+
+      buildCollage();
+      captionKicker.textContent = "Opening Sequence";
+      captionText.textContent = "Waiting for the birthday girl to unlock playback.";
+      tryStartMusic();
+
+      window.addEventListener("resize", buildCollage);
+      window.addEventListener("pointerdown", tryStartMusic, { once: true });
+      window.addEventListener("keydown", tryStartMusic, { once: true });
+      filmVideo.addEventListener("ended", () => {
+        playScene(sceneIndex + 1);
+      });
+      giftButton.addEventListener("click", () => {
+        giftPanel.classList.toggle("visible");
+      });
+      giftLock.addEventListener("click", () => {
+        window.alert("RUK JAA DEVI,WAIT KARLE EDIT KHATAM HONE KA");
+      });
+
+      choiceButtons.forEach((button) => {
+        button.addEventListener("mouseenter", () => {
+          choiceButtons.forEach((node) => node.classList.remove("locked"));
+          button.classList.add("locked");
+          countdownText.textContent = "TARGET LOCK ACQUIRED";
+        });
+
+        button.addEventListener("mouseleave", () => {
+          button.classList.remove("locked");
+          countdownText.textContent = "AWAITING TARGET SELECTION";
+        });
+
+        button.addEventListener("click", () => {
+          const answer = button.dataset.answer;
+          tryStartMusic();
+          playShotSound();
+          popupCard.classList.remove("hit");
+          void popupCard.offsetWidth;
+          popupCard.classList.add("hit");
+          button.classList.add("fired");
+          statusText.textContent = `Verified: ${answer}`;
+          countdownText.textContent = "MISSION ACCEPTED // STARTING FILM IN 3";
+
+          setTimeout(() => {
+            countdownText.textContent = "MISSION ACCEPTED // STARTING FILM IN 2";
+          }, 260);
+
+          setTimeout(() => {
+            countdownText.textContent = "MISSION ACCEPTED // STARTING FILM IN 1";
+          }, 520);
+
+          setTimeout(() => {
+            popup.classList.add("hidden");
+            startFilm();
+          }, 900);
+
+          setTimeout(() => {
+            button.classList.remove("fired");
+            popupCard.classList.remove("hit");
+          }, 260);
+        });
+      });
+    </script>
+  </body>
+</html>
